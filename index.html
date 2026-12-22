@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3レーン数字駒 オンライン</title>
+<meta name="claude:search" content="2人用ボードゲームのテスト版。0〜9の数字の駒をサイコロで3つのレーンに出し、相手の陣地へ進める。2人がそれぞれの端末から部屋番号で参加して対戦でき、ルールの切り替え、対戦記録の集計、CSVの書き出しがある。藍色の布に白い刺し子の盤面と、白と朱の丸い駒。">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#16234a;--cloth:#223566;--deep:#0f1936;--ink:#f6f1e4;--soft:#b9c3de;--red:#e4512f;--gold:#ffc94d;--line:#48609c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans CJK JP",sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Kaisei Decol","Hiragino Mincho ProN","Noto Serif CJK JP",serif;font-weight:700;line-height:1.15;margin:0}
+button,select,textarea{font:inherit;color:inherit;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);min-height:44px;padding:6px 14px}
+button{cursor:pointer}button:disabled{cursor:default;opacity:.4}
+.main{background:var(--gold);border-color:var(--gold);color:#241a00;font-weight:700}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1040px;margin:auto;padding:12px 16px 8px}
+h1{font-size:clamp(20px,4vw,32px)}
+.game{max-width:1040px;margin:auto;padding:0 16px 28px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.tray{display:grid;grid-template-columns:5.2em 1fr;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;border:2px solid transparent}
+.tray.on{background:var(--deep);border-color:var(--gold)}
+.who{font-weight:700;line-height:1.3}.who small{display:block;font-weight:500;color:var(--soft);font-size:13px}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;justify-items:center}
+.cpu #trayB .slots{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.slot{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font:700 22px/1 "Kaisei Decol",serif;border:0;opacity:1!important}
+.cpu #trayB .slot{width:100%;max-width:36px;height:auto;aspect-ratio:1;font-size:16px}
+.A{background:#f6f1e4;color:#1a2850;box-shadow:inset 0 -4px 0 #cfc5a8}
+.B{background:var(--red);color:#fff;box-shadow:inset 0 -4px 0 #a93317}
+.slot.board{background:none;box-shadow:none;border:2px dashed var(--line);color:var(--soft)}
+.slot.home{background:var(--line);box-shadow:none;color:var(--ink);position:relative}
+.slot.home::after{content:"着";position:absolute;right:-5px;bottom:-5px;font:700 13px/18px "Zen Kaku Gothic New",sans-serif;width:18px;text-align:center;border-radius:4px;background:var(--gold);color:#241a00}
+.cpu #trayB .home{background:var(--gold);color:#241a00}.cpu #trayB .home::after{content:none}
+.slot.can{outline:3px solid var(--gold);outline-offset:2px}
+.slot.dim{opacity:.38!important}
+.slot.sel{transform:translateY(-5px) scale(1.08);outline-width:5px}
+.cloth{position:relative;height:clamp(272px,38vh,440px);border-radius:16px;overflow:hidden;background-color:var(--cloth);
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.1' stroke-width='1.4' stroke-dasharray='4 3'%3E%3Ccircle cx='28' cy='28' r='27'/%3E%3Ccircle cx='28' cy='28' r='17'/%3E%3Ccircle cx='0' cy='42' r='27'/%3E%3Ccircle cx='56' cy='42' r='27'/%3E%3C/g%3E%3C/svg%3E");box-shadow:0 8px 0 var(--deep)}
+.cloth::before{content:"";position:absolute;inset:8px;border:2px dashed #f6f1e488;border-radius:10px}
+.lane{position:absolute;top:0;bottom:0;border-left:3px dashed #f6f1e4aa}
+.pt{position:absolute;width:62px;height:62px;margin:-31px;border-radius:50%;background:var(--bg);border:2px dashed #f6f1e4aa;padding:0;min-height:0}
+.pt:disabled{opacity:1}
+.pt.go{border:3px solid var(--gold);background:#5b4c1e;z-index:4;animation:p 1s infinite alternate}
+@keyframes p{to{box-shadow:0 0 0 7px #ffc94d44}}
+.pc{position:absolute;width:52px;height:52px;margin:-26px;border-radius:50%;display:grid;place-items:center;font:700 27px/1 "Kaisei Decol",serif;transition:left .4s,top .4s,opacity .4s;z-index:2;pointer-events:none}
+.pc svg{position:absolute;top:3px;width:18px;height:9px;fill:currentColor}
+.pc.off{opacity:0}.pc.try{z-index:3;outline:3px dashed var(--gold);outline-offset:2px}
+.hit{position:absolute;width:90px;height:90px;margin:-45px;border-radius:50%;border:5px solid var(--gold);z-index:5;pointer-events:none;animation:h .7s forwards}
+@keyframes h{from{transform:scale(.4)}to{transform:scale(1.4);opacity:0}}
+.big{position:absolute;inset:auto 0;top:38%;z-index:6;text-align:center;font-size:32px;padding:12px;background:var(--gold);color:#241a00;pointer-events:none;animation:b 1.8s forwards}
+@keyframes b{0%{transform:scaleY(0)}12%,80%{transform:none;opacity:1}100%{opacity:0}}
+.ctl{background:var(--deep);border-radius:14px;padding:12px 14px;display:grid;gap:10px}
+#msg{min-height:3.2em;margin:0}#msg b{color:var(--gold)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row button{flex:1}
+.dice{display:flex;gap:8px}.dice:empty{display:none}
+.die{width:46px;height:46px;border-radius:9px;background:#fff;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;place-items:center}
+.die i{width:8px;height:8px;border-radius:50%;background:#1a2850}.die.one i{background:var(--red);width:13px;height:13px}
+.spin .die{animation:s .35s linear}@keyframes s{to{transform:rotate(360deg)}}
+#log{margin:0;padding:0;list-style:none;font-size:14px;color:var(--soft);max-height:150px;overflow:auto}
+#log li{padding:3px 0;border-top:1px solid #2b3c70}
+@media(min-width:760px){.game{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"b c" "m c" "a c";column-gap:22px}
+#trayB{grid-area:b}.cloth{grid-area:m}#trayA{grid-area:a}.ctl{grid-area:c;align-content:start}#log{max-height:330px}}
+</style>
+<style>
+.lobby{max-width:520px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:14px}
+.lobby input{font:inherit;font-size:16px;color:inherit;background:var(--deep);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px;width:100%}
+#code{letter-spacing:.3em;text-transform:uppercase;font-size:22px}
+.lobby a,a.alt{color:var(--gold);font-weight:700}
+#roomBar{max-width:1040px;margin:0 auto;padding:0 16px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--soft)}
+#roomBar b{color:var(--ink);letter-spacing:.15em;font-size:20px}
+#wait{margin:0;color:var(--gold);font-weight:700}#wait:empty{display:none}
+.or{color:var(--soft);text-align:center;margin:0}
+</style>
+<header><h1>3レーン数字駒 オンライン</h1><button id="newBtn" hidden>新しい対戦</button></header>
+<div id="roomBar" hidden>部屋 <b id="roomCode"></b><span id="peerState"></span><button id="copyLink">招待リンクをコピー</button></div>
+<section class="lobby" id="lobby">
+<p>2人がそれぞれの端末で遊べます。1人が部屋を作り、もう1人が部屋番号で参加します。</p>
+<label for="myName">名前<input id="myName" maxlength="12" autocomplete="nickname"></label>
+<button class="main" id="mk">部屋を作る</button>
+<p class="or">または</p>
+<label for="code">部屋番号（4文字）<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters"></label>
+<button id="join">参加する</button>
+<button id="resume" hidden></button>
+<p id="net" aria-live="polite"></p>
+<a href="hotseat.html">1台で2人・CPU対戦はこちら</a>
+</section>
+<main class="game" id="game" hidden>
+<section class="tray" id="trayB" aria-label="朱の駒"><div class="who"><span id="nameB">朱</span><small id="cntB"></small></div><div class="slots" id="slotsB"></div></section>
+<section class="cloth" id="cloth" aria-label="盤面"></section>
+<section class="tray" id="trayA" aria-label="白の駒"><div class="who"><span id="nameA">白</span><small id="cntA"></small></div><div class="slots" id="slotsA"></div></section>
+<section class="ctl">
+<p id="wait"></p><p id="msg" aria-live="polite"></p>
+<div class="row" id="rollRow"><button class="main" id="roll1">1個振る</button><button class="main" id="roll2">2個振る</button></div>
+<div class="dice" id="dice"></div>
+<div class="row" id="placeRow"><button id="redo">選び直す</button><button class="main" id="ok">決定</button></div>
+<div class="row" id="passRow"><button class="main" id="pass">相手に交代</button></div>
+<ul id="log" aria-label="このゲームの記録"></ul>
+</section></main>
+
+<style>
+.band{background:var(--deep);padding:28px 16px}.band>div{max-width:1040px;margin:auto}
+.band+.band{background:var(--bg)}h2{font-size:25px;margin-bottom:14px}
+.set{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+label{display:grid;gap:5px;font-weight:700}select,textarea{width:100%;font-size:16px;font-weight:500}
+.hint{color:var(--soft);font-size:14px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:18px 12px;margin:0 0 20px}
+.stats div{border-top:2px dashed var(--line);padding-top:8px}.stats dt{color:var(--soft);font-size:14px}.stats dd{margin:0;font-size:29px}
+.rate{display:flex;gap:8px;margin:6px 0 14px}.rate button{flex:1;padding:0}.rate .on{background:var(--gold);color:#241a00}
+.fb{border:2px solid var(--gold);border-radius:14px;padding:16px;margin-bottom:22px}
+.rules li{margin:6px 0}.rules{padding-left:1.3em;max-width:44em}
+</style>
+<section class="band" id="recBand" hidden><div>
+<h2>テスト記録</h2>
+<div class="fb" id="fb" hidden><b id="fbT"></b><div class="rate" id="rate" role="group" aria-label="面白さ 1から5"></div>
+<label for="memo">気づいたこと<textarea id="memo" rows="2" maxlength="500"></textarea></label></div>
+<dl class="stats" id="stats"></dl>
+<div class="row"><button id="csvT">手番ごとのCSV</button><button id="csvG">対戦ごとのCSV</button><button id="wipe">記録を消す</button></div>
+<p class="hint" id="note" aria-live="polite">記録は部屋を作った人の端末に残ります。参加した人も、つながっている間はCSVを書き出せます。</p>
+</div></section>
+<section class="band" id="setBand" hidden><div>
+<h2>対戦の設定</h2>
+<div class="set">
+<label for="cFirst">先手<select id="cFirst"><option value="r">ランダム</option><option value="0">白</option><option value="1">朱</option></select></label>
+<label for="cGoal">勝利条件<select id="cGoal"><option value="8z">先に8個到達、または0の到達</option><option value="10">10個すべて到達</option><option value="8">先に8個到達</option><option value="10z">10個すべて到達、または0の到達</option></select></label>
+<label for="cLen">1レーンのポイント数<select id="cLen"><option value="3">3ポイント</option><option value="4">4ポイント</option></select></label>
+<label for="cFace">ゾロ目のときの目の駒<select id="cFace"><option value="1">その目の駒を1体出せる</option><option value="0">出せない</option></select></label>
+<label for="cZero">ゾロ目のときの0<select id="cZero"><option value="extra">通常の配置に追加で出せる</option><option value="instead">通常の配置の代わりに出せる</option></select></label>
+<label for="cPart">相方が到達済みのとき<select id="cPart"><option value="faces">出目がその2つの数字なら、残りを出せる</option><option value="none">残りも出せない</option><option value="any">合計が合えば、残りを出せる</option></select></label>
+<label for="cOne">1個振りの出目を分ける<select id="cOne"><option value="1">分けてよい</option><option value="0">分けられない</option></select></label>
+<label for="cSkip">配置の見送り<select id="cSkip"><option value="1">一部だけ・出さないも選べる</option><option value="0">出せるなら必ず出す</option></select></label>
+<label for="cSame">手前に相手がいるとき<select id="cSame"><option value="0">大きい駒だけ置ける</option><option value="1">同じ数字も置ける（両方戻る）</option></select></label>
+<label for="cSure">最後の1個どうしの勝ち確定<select id="cSure"><option value="any">勝ちが確定したら即勝利（詰みも含む）</option><option value="zero">相手の9が手元のとき、0を出せば即勝利</option><option value="none">なし（到達するまで続ける）</option></select></label>
+</div><p class="hint">部屋を作った人だけが変更できます。相手が参加する前に変えるか、変えたあとに「新しい対戦」を押すと反映されます。</p>
+</div></section>
+<section class="band" style="background:var(--deep)"><div>
+<h2>遊び方</h2>
+<ol class="rules"><li>手番の最初に、盤上の自分の駒がすべて1つ進む。</li><li>サイコロを1個か2個、1回だけ振る。</li><li>合計と同じ数字の駒を1体、または合計を2つに分けた数字の駒を2体、自分の手前のポイントに置く。2体は別々のレーンに置く。</li><li>駒がぶつかると数字の大きい方が残り、小さい方は持ち主の手元に戻る。同じ数字なら両方戻る。</li><li>0は1〜8に負けるが、9にだけ勝つ。0は2個振ってゾロ目が出たときに出せる。</li><li>ゾロ目のときは、その目の駒も1体出せる（4と4なら4）。</li><li>先に8個を相手の陣地へ届けるか、0を1個でも届けた方の勝ち。勝利条件は設定で変えられる。</li><li>両者とも最後の1個になり、相手の駒が手元にあるとき、それに勝てる駒が盤にいればその場で勝ち。0は9に勝てる。</li><li>盤上の駒を進めるだけで勝てて、相手が何を出しても止められないときも、その場で勝ち。</li><li>手元に駒がないなど、振っても何も出せないときは、駒を進めるだけで交代する。</li></ol>
+<p class="hint">2体のうち1体だけ出すことも、何も出さないことも選べます。ただし、盤上に自分の駒が1体もいないときは、1体以上出します。</p>
+</div></section>
+
+<script id="engine">
+// ===== ルール本体（画面に依存しない） p:0=白(下) 1=朱(上)、pos:0=白の手前 … 3=朱の手前 =====
+const LN=['左','中','右'], other=p=>1-p, sizeOf=S=>S.cfg.len||4,goalOf=S=>S.cfg.goal||10,nearOf=(p,S)=>p?sizeOf(S)-1:0;
+function beats(a,b){if(a===b)return 0;if(a===0)return b===9?1:-1;if(b===0)return a===9?-1:1;return a>b?1:-1}
+function newState(cfg,first){return{cfg,first,turn:1,p:first,hand:[[0,1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7,8,9]],home:[[],[]],board:[],phase:'start',dice:[],result:null}}
+const at=(S,l,pos)=>S.board.find(c=>c.l===l&&c.pos===pos);
+function toHand(S,p,n){S.hand[p].push(n);S.hand[p].sort((a,b)=>a-b)}
+function enter(S,p,n,l,pos,ev){ // 駒をマスに入れ、相手がいれば戦闘
+  const e=at(S,l,pos);
+  if(!e){S.board.push({p,n,l,pos});return}
+  const r=beats(n,e.n);ev.push({t:'fight',p,n,m:e.n,r,l,pos});
+  const last=S.home[0].length===9&&S.home[1].length===9;
+  if(r>=0){S.board.splice(S.board.indexOf(e),1);toHand(S,e.p,e.n)}
+  if(r>0)S.board.push({p,n,l,pos});else toHand(S,p,n);
+  if(r===0&&last)S.result='draw';
+}
+// 詰み：相手がどの目で何を出しても、p が今盤上にいる駒を進めるだけで先に勝てるか
+const ALL=[1,2,3,4,5,6].flatMap(i=>[[i],...[1,2,3,4,5,6].filter(j=>j>=i).map(j=>[i,j])]);
+const copy=S=>({cfg:S.cfg,p:S.p,turn:0,raw:1,result:null,dice:[],hand:S.hand.map(h=>h.slice()),home:S.home.map(h=>h.slice()),board:S.board.map(c=>({...c}))});
+const canStillWin=(S,p)=>{const b=S.board.filter(c=>c.p===p);return S.home[p].length+b.length>=goalOf(S)||(S.cfg.zw&&b.some(c=>c.n===0))};
+function certain(S,p,stage,st){
+  if(!canStillWin(S,p)||++st.n>3000)return false;
+  if(stage==='next'||S.p===p){const T=copy(S);T.p=other(S.p);advance(T);return T.result===p||(T.result===null&&certain(T,p,'act',st))}
+  const key=JSON.stringify([S.hand,S.board.map(c=>[c.p,c.n,c.l,c.pos].join()).sort()]);if(st.m.has(key))return st.m.get(key);
+  const ops=new Map([['',[]]]),add=o=>ops.set(o.map(x=>x.n+'@'+x.l).sort().join(),o);
+  for(const d of ALL)for(const o of legal(S,d)){add(o);if(S.cfg.skip&&o.length>1)for(const x of o){add([x]);if(o.length>2)add(o.filter(y=>y!==x))}}
+  let ok=true;for(const o of ops.values()){const T=copy(S);place(T,o);if(T.result!==null||!certain(T,p,'next',st)){ok=false;break}}
+  st.m.set(key,ok);return ok;
+}
+const canAny=S=>ALL.some(d=>legal(S,d).length); // どの目が出ても何も出せないなら振る必要がない
+function settle(S,stage){if(S.raw)return;settleLast(S);
+  if(S.result===null&&S.cfg.sure==='any')for(const p of[0,1])if(canStillWin(S,p)&&certain(S,p,stage,{n:0,m:new Map()})){S.result=p;S.sure='相手が何を出しても止められない';return}
+}
+function settleLast(S){ // 勝ち確定：両者とも最後の1個で、盤上の駒が相手の手元の駒に勝てるとき
+  const m=S.cfg.sure;if(S.result!==null||!m||m==='none'||goalOf(S)!==10||S.home[0].length!==9||S.home[1].length!==9)return;
+  for(const p of[0,1]){const c=S.board.find(c=>c.p===p),y=S.hand[other(p)];if(c&&y.length===1&&beats(c.n,y[0])>0&&(m==='any'||c.n===0)){S.result=p;S.sure=`${c.n}が盤上、相手の最後は手元の${y[0]}`}}
+}
+function advance(S){ // 手番の最初の前進
+  const p=S.p,d=p?-1:1,ev=[],mine=S.board.filter(c=>c.p===p).sort((a,b)=>(b.pos-a.pos)*d);
+  for(const c of mine){S.board.splice(S.board.indexOf(c),1);const to=c.pos+d;
+    if(to<0||to>=sizeOf(S)){S.home[p].push(c.n);ev.push({t:'home',p,n:c.n,l:c.l})}else enter(S,p,c.n,c.l,to,ev);if(S.result)break}
+  if(S.result===null&&S.cfg.zw&&S.home[p].includes(0)){S.result=p;S.why='0の到達'}
+  if(S.result===null&&S.home[p].length>=goalOf(S))S.result=p;
+  settle(S,'act');
+  S.phase=S.result===null?'roll':'end';return ev;
+}
+function legal(S,dice){ // 出せる配置の一覧。各要素は [{n,l},…]
+  const p=S.p,H=n=>S.hand[p].includes(n),A=n=>S.home[p].includes(n),s=dice.reduce((a,b)=>a+b,0),two=dice.length===2,out=[],L=[0,1,2];
+  const ok=(n,l)=>{const e=at(S,l,nearOf(p,S));return !e||(e.p!==p&&beats(n,e.n)>(S.cfg.same?-1:0))};
+  const one=n=>{if(H(n))for(const l of L)if(ok(n,l))out.push([{n,l}])};
+  if(s<=9)one(s);
+  if(two||S.cfg.one)for(let a=1;a<s/2;a++){const b=s-a;if(b>9)continue;
+    if(H(a)&&H(b))for(const l of L)for(const m of L)if(l!==m&&ok(a,l)&&ok(b,m))out.push([{n:a,l},{n:b,l:m}]);
+    const f=two&&dice.includes(a)&&dice.includes(b);
+    if(S.cfg.part==='any'||(S.cfg.part==='faces'&&f)){if(A(a))one(b);if(A(b))one(a)}}
+  if(two&&dice[0]===dice[1]&&S.cfg.dface&&dice[0]!==s)one(dice[0]);
+  if(two&&dice[0]===dice[1]&&H(0)){
+    if(S.cfg.zero==='extra')for(const o of out.slice())for(const l of L)if(!o.some(x=>x.l===l)&&ok(0,l))out.push([...o,{n:0,l}]);
+    one(0)}
+  return out;
+}
+// 見送り：出せる配置の一部だけ、または何も出さない（盤上に自分の駒がいるときだけ）
+const canSkip=S=>!!S.cfg.skip&&S.board.some(c=>c.p===S.p);
+const isFull=(L,op)=>L.some(o=>o.length===op.length&&op.every(x=>o.some(y=>y.n===x.n&&y.l===x.l)));
+function place(S,op){const ev=[];for(const x of op)S.hand[S.p].splice(S.hand[S.p].indexOf(x.n),1);for(const x of op)enter(S,S.p,x.n,x.l,nearOf(S.p,S),ev);settle(S,'next');return ev}
+function next(S){S.p=other(S.p);S.turn++;S.dice=[];S.phase='start'}
+function score(S,op){let v=0;for(const x of op){v+=1+(x.n<2||x.n>7?.7:0)+(S.cfg.zw&&x.n===0?3:0);
+  for(const c of S.board)if(c.p!==S.p&&c.l===x.l){const b=beats(x.n,c.n);v+=1.5*b+(c.pos===nearOf(S.p,S)?2:0);if(S.cfg.zw&&c.n===0&&b>0)v+=5}}return v}
+function best(S,dice){let b=null,m=-1e9;for(const o of legal(S,dice)){const v=score(S,o);if(v>m){m=v;b=o}}return{op:b,v:b?m:0}}
+function cpuCount(S){let a=0,b=0;for(let i=1;i<7;i++){a+=best(S,[i]).v/6;for(let j=1;j<7;j++)b+=best(S,[i,j]).v/36}return a>b?1:2}
+const d6=()=>1+Math.floor(Math.random()*6);
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='lane3.online.v1',RKEY='lane3.room',sleep=t=>new Promise(r=>setTimeout(r,t));
+let D={cfg:{mode:'online',first:'r',zero:'extra',part:'faces',one:1,sure:'any',v:4,same:0,skip:1,len:3,goal:8,zw:1,dface:1},S:null,turns:[],games:[],log:[],gid:0,t0:0};
+let run=0,sel=null,tent=[],ops=[],busy=false,downloads=null;
+let NET={role:null,code:'',peer:null,conn:null,me:0,seen:0,fx:{id:0,ev:[]},timer:0,joined:false};
+const me=()=>NET.me;
+const save=()=>{if(NET.role!=='host')return;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}push()};
+function push(){if(NET.role!=='host')return;clearTimeout(NET.timer);NET.timer=setTimeout(()=>{const c=NET.conn;if(c&&c.open)try{c.send({t:'state',D,msg:$('msg').innerHTML,busy,fx:NET.fx})}catch(e){}},30)}
+const nm=p=>(D.names&&D.names[p])||(p?'朱':'白');
+const cpuTurn=()=>false,myTurn=()=>D.S.p===me();
+const X=l=>(l+.5)/3*100,Y=pos=>{if(D.S&&me())pos=sizeOf(D.S)-1-pos;return D.S&&sizeOf(D.S)===4?86-pos*24:82-pos*32};
+const MARK={9:'<svg viewBox="0 0 18 9"><path d="M0 9V0l5 5 4-5 4 5 5-5v9z"/></svg>',0:'<svg viewBox="0 0 18 9"><path d="M9 0l2 4 5 .5-5 1.500L9 9 7 6 2 4.500 7 4z"/></svg>'};
+
+// 盤と駒の部品を作る（ポイント数が変わったら作り直す）
+let built=0;
+function build(){const k=sizeOf(D.S);if(k+'/'+me()===built)return;built=k+'/'+me();
+for(const p of[0,1])$(p===me()?'slotsA':'slotsB').innerHTML=[...Array(10).keys()].map(n=>`<button class="slot" id="s${p}${n}">${n}</button>`).join('');
+for(const p of[0,1])for(let n=0;n<10;n++)$('s'+p+n).onclick=()=>{sel=sel===n?null:n;draw()};
+$('cloth').innerHTML=[0,1,2].map(l=>`<div class="lane" style="left:calc(${X(l)}% - 1px)"></div>`+[...Array(k).keys()].map(q=>`<button class="pt" id="pt${l}${q}" style="left:${X(l)}%;top:${Y(q)}%" disabled aria-label="${LN[l]}レーン"></button>`).join('')).join('')
+ +[0,1].map(p=>[...Array(10).keys()].map(n=>`<div class="pc off ${p?'B':'A'}" id="pc${p}${n}" style="left:50%;top:${p===me()?110:-10}%">${MARK[n]||''}${n}</div>`).join('')).join('');
+}
+$('rate').innerHTML=[1,2,3,4,5].map(n=>`<button data-r="${n}">${n}</button>`).join('');
+
+const match=o=>tent.every(t=>o.some(x=>x.n===t.n&&x.l===t.l));
+function draw(){
+  build();
+  const S=D.S,mine=S.phase==='place'&&myTurn()&&!busy,live=ops.filter(match);
+  $('game').classList.add('cpu');
+  $('wait').textContent=S.phase!=='end'&&!myTurn()?`${nm(S.p)}さんの番です`:'';
+  for(const p of[0,1]){
+    $(p===me()?'nameA':'nameB').textContent=nm(p);$(p===me()?'cntA':'cntB').textContent=`到達 ${S.home[p].length}/${goalOf(S)}`;
+    $(p===me()?'trayA':'trayB').classList.toggle('on',S.p===p&&S.phase!=='end');
+    for(let n=0;n<10;n++){
+      const t=S.p===p&&tent.find(x=>x.n===n),c=S.board.find(c=>c.p===p&&c.n===n),home=S.home[p].includes(n),e=$('s'+p+n),pc=$('pc'+p+n);
+      const can=mine&&S.p===p&&!t&&live.some(o=>o.some(x=>x.n===n));
+      e.className='slot '+(home?'home':c||t?'board':(p?'B':'A'))+(can?' can':mine&&S.p===p&&!home&&!c&&!t?' dim':'')+(sel===n&&S.p===p?' sel':'');
+      e.disabled=!can;e.setAttribute('aria-label',`${p?'朱':'白'}の${n} ${home?'到達済み':c||t?'盤上':'手元'}`);
+      pc.classList.toggle('off',!c&&!t);pc.classList.toggle('try',!!t);
+      if(c||t){pc.style.left=X((c||t).l)+'%';pc.style.top=Y(c?c.pos:nearOf(p,S))+'%'}
+      else pc.style.top=(home?(p===me()?-10:110):(p===me()?110:-10))+'%';
+    }}
+  for(let l=0;l<3;l++)for(let q=0;q<sizeOf(S);q++){const go=mine&&sel!==null&&q===nearOf(S.p,S)&&live.some(o=>o.some(x=>x.n===sel&&x.l===l)),b=$('pt'+l+q);b.classList.toggle('go',go);b.disabled=!go}
+  $('dice').innerHTML=S.dice.map(v=>`<div class="die ${v===1?'one':''}" role="img" aria-label="${v}の目">${[...Array(9).keys()].map(i=>({1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]})[v].includes(i)?'<i></i>':'<span></span>').join('')}</div>`).join('');
+  $('rollRow').hidden=!(S.phase==='roll'&&myTurn()&&!busy);
+  $('placeRow').hidden=!(mine&&ops.length);$('passRow').hidden=!(mine&&!ops.length);
+  $('redo').disabled=!tent.length&&sel===null;
+  const full=isFull(ops,tent),none=!tent.length;
+  $('ok').textContent=none&&canSkip(S)?'出さずに交代':full||none||!S.cfg.skip?'決定':tent.map(x=>x.n).join('と')+'だけで交代';
+  $('ok').classList.toggle('main',!none);$('ok').disabled=!(full||(none?canSkip(S):S.cfg.skip));
+  $('log').innerHTML=D.log.slice().reverse().map(x=>`<li>${x}</li>`).join('');
+}
+const say=h=>{$('msg').innerHTML=h;push()};
+const goalText=c=>(c.goal===8?'先に8個到達':'10個すべて到達')+(c.zw?'、または0の到達':'');
+const evText=e=>e.t==='home'?`${nm(e.p)}の${e.n}が到達`:e.r>0?`${nm(e.p)}の${e.n}が${e.m}に勝ち`:e.r<0?`${nm(e.p)}の${e.n}が${e.m}に負け`:`${e.n}どうしで両方戻る`;
+function banner(t){const b=document.createElement('div');b.className='big num';b.textContent=t;$('cloth').append(b);setTimeout(()=>b.remove(),1900)}
+function fx(ev){for(const e of ev){if(e.t==='home'&&e.n===0&&D.S.cfg.zw)banner('0が到達！');if(e.t!=='fight')continue;const h=document.createElement('div');h.className='hit';h.style.left=X(e.l)+'%';h.style.top=Y(e.pos)+'%';$('cloth').append(h);setTimeout(()=>h.remove(),750);
+  if((e.n===0&&e.m===9)||(e.n===9&&e.m===0))banner('0が9を倒した！')}}
+const is09=e=>e.t==='fight'&&((e.n===0&&e.m===9)||(e.n===9&&e.m===0));
+
+function begin(){ // 手番の開始：前進
+  const S=D.S;sel=null;tent=[];ops=[];D.t0=Date.now();
+  const ev=advance(S);D.adv=ev;fx(ev);NET.fx={id:NET.fx.id+1,ev};
+  if(S.phase==='end')return finish(ev);
+  say(`<b>${nm(S.p)}の番</b>${ev.length?'　'+ev.map(evText).join('、'):''}<br>サイコロを1個か2個振ります`);
+  if(!canAny(S))return idle();
+  draw();save();if(cpuTurn())cpu();
+}
+function idle(){ // 振っても何も出せないので、進むだけで交代
+  const S=D.S,r=run;busy=true;
+  say(`<b>${nm(S.p)}の番</b>${(D.adv||[]).length?'　'+D.adv.map(evText).join('、'):''}<br>${S.hand[S.p].length?'どの目が出ても出せないので':'手元に駒がないので'}、振らずに交代します`);
+  draw();save();setTimeout(()=>{if(r===run){busy=false;commit([],true)}},1500);
+}
+const combos=()=>[...new Set(ops.map(o=>o.map(x=>x.n).join('＋')))].join(' ／ ');
+async function roll(k){
+  const S=D.S,r=run;if(S.phase!=='roll'||busy)return;busy=true;S.dice=Array.from({length:k},d6);ops=legal(S,S.dice);S.phase='place';save();
+  draw();push();$('dice').classList.add('spin');await sleep(400);$('dice').classList.remove('spin');if(r!==run)return;busy=false;
+  const s=S.dice.reduce((a,b)=>a+b,0);
+  say(`<b>合計 ${s}</b>${k===2&&S.dice[0]===S.dice[1]?'　ゾロ目！':''}<br>${ops.length?'出せる組み合わせ：'+combos():'出せる駒がありません'}`);draw();
+}
+function commit(op,idled){ // 配置を確定して記録し、交代
+  const S=D.S,p=S.p,before=S.hand[p].join(' '),ev=op.length?place(S,op):[];fx(ev);NET.fx={id:NET.fx.id+1,ev:[...(D.adv||[]),...ev]};
+  const all=[...(D.adv||[]),...ev],c=S.cfg;
+  D.turns.push({対戦:D.gid,手番:S.turn,プレイヤー:p?'朱':'白',名前:nm(p),振った数:S.dice.length,出目:S.dice.join(' '),合計:S.dice.reduce((a,b)=>a+b,0),振る前の手元:before,選べた配置数:ops.length,出した駒:op.map(x=>x.n+LN[x.l]).join(' '),出せず:ops.length||idled?0:1,振らず:idled?1:0,見送り:!ops.length||isFull(ops,op)?'':op.length?'一部':'全部',出来事:all.map(evText).join(' '),'0が9を倒した':all.filter(is09).length,白の到達:S.home[0].length,朱の到達:S.home[1].length,秒:Math.round((Date.now()-D.t0)/1000)});
+  D.log.push(`${S.turn}. ${nm(p)}：${idled?'振らずに進むだけ':S.dice.join('と')+' →'} ${op.length?op.map(x=>`${x.n}を${LN[x.l]}`).join('、'):idled?'':ops.length?'見送り':'出せず'}${all.length?'（'+all.map(evText).join('、')+'）':''}`);
+  sel=null;tent=[];ops=[];
+  if(S.result!==null){S.phase='end';return finish(ev,true)}
+  next(S);busy=true;draw();save();const r=run;setTimeout(()=>{if(r===run){busy=false;begin()}},ev.length?900:500);
+}
+async function cpu(){
+  const r=run;await sleep(800);if(r!==run)return;
+  if(D.S.phase==='roll')await roll(cpuCount(D.S));
+  if(r!==run)return;await sleep(900);if(r!==run)return;
+  commit(best(D.S,D.S.dice).op||[]);
+}
+function finish(ev,logged){
+  const S=D.S,ts=D.turns.filter(t=>t.対戦===D.gid),c=S.cfg,w=S.result==='draw'?'引き分け':S.result?'朱':'白';
+  D.games.push({対戦:D.gid,日時:new Date().toLocaleString('ja-JP'),相手:'オンライン',白の名前:nm(0),朱の名前:nm(1),先手:S.first?'朱':'白',勝者:w,手番数:S.turn,白の到達:S.home[0].length,朱の到達:S.home[1].length,出せなかった手番:ts.filter(t=>t.出せず).length,見送った手番:ts.filter(t=>t.見送り).length,振らなかった手番:ts.filter(t=>t.振らず).length,ポイント数:sizeOf(S),勝利条件:goalText(c),'0が9を倒した':ts.reduce((a,t)=>a+t['0が9を倒した'],0)+(logged?0:(ev||[]).filter(is09).length),分:+(ts.reduce((a,t)=>a+t.秒,0)/60).toFixed(1),ゾロ目の0:c.zero==='extra'?'追加':'代わり',相方の到達後:({faces:'出目そのまま',none:'出せない',any:'合計が合えば可'})[c.part],'1個振りの分割':c.one?'可':'不可',ゾロ目の目の駒:c.dface?'可':'不可',同じ数字の配置:c.same?'可':'不可',配置の見送り:c.skip?'可':'不可',勝ち確定ルール:({zero:'0と9だけ',any:'勝てる駒なら'})[c.sure]||'なし',決着:S.result==='draw'?'引き分け':S.sure?(S.sure[0]==='相'?'詰み':'勝ち確定'):S.why||goalOf(S)+'個到達',面白さ:'',メモ:''});
+  D.log.push(...(ev||[]).filter(e=>e.t==='home').map(evText));
+  say(`<b>${S.result==='draw'?'引き分け！':nm(S.result)+'の勝ち！'}</b>　${S.turn}手番${S.sure?`<br>勝ち確定：${S.sure}`:S.why?`<br>${S.why}で勝ち`:''}<br>下の「テスト記録」に感想を残せます。`);
+  busy=false;draw();stats();save();
+}
+function stats(){
+  const G=D.games,T=D.turns.filter(t=>G.some(g=>g.対戦===t.対戦)),av=(a,f)=>a.length?a.reduce((s,x)=>s+f(x),0)/a.length:0,f=x=>G.length?x:'–',W=G.filter(g=>g.勝者!=='引き分け');
+  $('stats').innerHTML=[['終わった対戦',G.length+'回'],['平均の手番数',f(av(G,g=>g.手番数).toFixed(0))],['平均の時間',f(av(G,g=>g.分).toFixed(1)+'分')],['先手の勝率',W.length?Math.round(100*av(W,g=>+(g.先手===g.勝者)))+'%':'–'],['出せなかった手番',f(Math.round(100*av(T,t=>t.出せず))+'%')],['0が9を倒した回数',f(av(G,g=>g['0が9を倒した']).toFixed(1)+'/戦')]].map(([a,b])=>`<div><dt>${a}</dt><dd class="num">${b}</dd></div>`).join('');
+  const g=G.at(-1),on=g&&g.対戦===D.gid;$('fb').hidden=!on;
+  if(on){$('fbT').textContent=`今の対戦の面白さ（${g.勝者==='引き分け'?'引き分け':g.勝者+'の勝ち'}）`;$('memo').value=g.メモ;document.querySelectorAll('#rate button').forEach(b=>b.classList.toggle('on',+b.dataset.r===g.面白さ))}
+}
+function start(){
+  run++;busy=false;D.cfg.mode='online';for(const[k,i]of[['first','cFirst'],['zero','cZero'],['part','cPart'],['sure','cSure']])D.cfg[k]=$(i).value;D.cfg.one=+$('cOne').value;D.cfg.same=+$('cSame').value;D.cfg.skip=+$('cSkip').value;D.cfg.len=+$('cLen').value;D.cfg.dface=+$('cFace').value;D.cfg.goal=parseInt($('cGoal').value);D.cfg.zw=$('cGoal').value.endsWith('z')?1:0;
+  const f=D.cfg.first==='r'?Math.floor(Math.random()*2):+D.cfg.first;
+  D.turns=D.turns.filter(t=>D.games.some(g=>g.対戦===t.対戦)||t.対戦===D.gid);
+  D.S=newState({...D.cfg},f);D.gid=D.gid+1;D.log=['勝利条件：'+goalText(D.S.cfg)];stats();begin();
+}
+function csv(rows){if(!rows.length)return'';const k=[...new Set(rows.flatMap(Object.keys))],q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};return'\ufeff'+[k,...rows.map(r=>k.map(c=>r[c]))].map(r=>r.map(q).join(',')).join('\r\n')}
+async function out(rows,name){
+  if(!rows.length){$('note').textContent='まだ記録がありません。';return}
+  const text=csv(rows);
+  if(downloads)try{await downloads.save({filename:name,data:text});$('note').textContent='CSVを保存しました。';return}catch(e){if(e?.code==='declined'){$('note').textContent='保存をキャンセルしました。';return}}
+  if(!window.claude)try{const u=URL.createObjectURL(new Blob([text],{type:'text/csv'})),x=document.createElement('a');x.href=u;x.download=name;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);$('note').textContent='CSVを保存しました。';return}catch(e){}
+  try{await navigator.clipboard.writeText(text.slice(1));$('note').textContent='保存できなかったため、CSVをコピーしました。表計算アプリに貼り付けられます。'}catch(e){$('note').textContent='CSVを書き出せませんでした。もう一度押してください。'}
+}
+let armN=0,armW=0;
+$('newBtn').onclick=()=>{if(NET.role!=='host'||!D.S)return;const S=D.S;if(S.phase!=='end'&&S.turn>2&&Date.now()-armN>4000){armN=Date.now();$('newBtn').textContent='やめて始める？';setTimeout(()=>$('newBtn').textContent='新しい対戦',4000);return}armN=0;$('newBtn').textContent='新しい対戦';start();scrollTo({top:0})};
+const act=m=>{if(NET.role==='host')return hostAct(0,m);const c=NET.conn;if(c&&c.open){c.send(m);busy=true;draw()}};
+$('roll1').onclick=()=>act({t:'roll',k:1});$('roll2').onclick=()=>act({t:'roll',k:2});
+$('redo').onclick=()=>{tent=[];sel=null;draw()};
+$('pass').onclick=()=>{if(D.S.phase==='place'&&!busy&&!ops.length)act({t:'commit',op:[]})};
+const okOp=t=>{const S=D.S;return ops.some(o=>t.every(x=>o.some(y=>y.n===x.n&&y.l===x.l)))&&(isFull(ops,t)||(t.length?S.cfg.skip:canSkip(S)))};
+$('ok').onclick=()=>{const S=D.S;if(S.phase!=='place'||busy||!myTurn()||!ops.length||!okOp(tent))return;act({t:'commit',op:tent.slice()})};
+function hostAct(p,m){const S=D.S;if(!S||S.p!==p||busy||S.result!==null)return;
+  if(m.t==='roll'&&S.phase==='roll'&&(m.k===1||m.k===2))return roll(m.k);
+  if(m.t==='commit'&&S.phase==='place'){const t=Array.isArray(m.op)?m.op.slice(0,3).map(x=>({n:+x.n,l:+x.l})).filter(x=>x.n>=0&&x.n<10&&x.l>=0&&x.l<3):[];
+    if(!ops.length&&!t.length)return commit([]);if(okOp(t))commit(t)}}
+$('cloth').onclick=e=>{const b=e.target.closest('.pt');if(!b||b.disabled||sel===null)return;tent.push({n:sel,l:+b.id[2]});sel=null;draw()};
+$('rate').onclick=e=>{if(NET.role!=='host')return;const r=+e.target.dataset.r;if(r){D.games.at(-1).面白さ=r;stats();save()}};
+$('memo').oninput=e=>{D.games.at(-1).メモ=e.target.value;save()};
+$('csvT').onclick=()=>out(D.turns,'lane3_turns.csv');$('csvG').onclick=()=>out(D.games,'lane3_games.csv');
+$('wipe').onclick=()=>{if(Date.now()-armW>4000){armW=Date.now();$('wipe').textContent='本当に消す？';setTimeout(()=>$('wipe').textContent='記録を消す',4000);return}armW=0;$('wipe').textContent='記録を消す';D.games=[];D.turns=D.S.phase==='end'?[]:D.turns.filter(t=>t.対戦===D.gid);stats();save();$('note').textContent='記録を消しました。'};
+// ===== 通信（PeerJS：無料の公開サーバーを使ったP2P。部屋を作った人の端末で進行を管理） =====
+const PFX='tk-lane3-',ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',hostId=c=>PFX+c;
+const net=t=>{$('net').textContent=t};
+const peerState=t=>{$('peerState').textContent=t};
+const keepRoom=()=>{try{localStorage.setItem(RKEY,JSON.stringify({role:NET.role,code:NET.code,name:$('myName').value.trim()}))}catch(e){}};
+const bad=e=>['network','server-error','socket-error','socket-closed','browser-incompatible'].includes(e.type);
+function showRoom(){$('lobby').hidden=true;$('roomBar').hidden=false;$('roomCode').textContent=NET.code;$('newBtn').hidden=NET.role!=='host';$('setBand').hidden=NET.role!=='host'}
+function showGame(){$('game').hidden=false;$('recBand').hidden=false}
+function needPeer(){if(window.Peer)return true;net('通信の部品を読み込めませんでした。ページを開き直してください。');return false}
+const newCode=()=>Array.from({length:4},()=>ABC[Math.floor(Math.random()*ABC.length)]).join('');
+function makeRoom(code,resume){
+  if(!needPeer())return;const name=$('myName').value.trim()||'白';
+  NET.role='host';NET.me=0;NET.code=code;net('部屋を準備しています…');
+  const peer=new Peer(hostId(code),{debug:1});NET.peer=peer;
+  peer.on('open',()=>{keepRoom();showRoom();
+    if(!resume||!D.S){D.S=null;D.names=[name,'']}else{D.names=D.names||['',''];D.names[0]=name}
+    if(D.S){showGame();draw();stats();peerState('　相手の再接続を待っています')}else peerState('　相手の参加を待っています。部屋番号か招待リンクを送ってください');
+    save()});
+  peer.on('connection',c=>{
+    c.on('open',()=>{if(NET.conn&&NET.conn!==c)try{NET.conn.close()}catch(e){}NET.conn=c});
+    c.on('data',m=>{if(!m)return;if(m.t==='hello'){NET.conn=c;D.names=D.names||['',''];D.names[1]=String(m.name||'').slice(0,12)||'朱';peerState(`　${D.names[1]}さんとつながっています`);
+        if(!D.S){showGame();start()}else{draw();save()}return}
+      if(c===NET.conn)hostAct(1,m)});
+    c.on('close',()=>{if(c===NET.conn)peerState('　相手の接続が切れました（再接続を待っています）')})});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){try{peer.destroy()}catch(x){}
+      if(resume){net('前の部屋がまだ残っています。数秒後にもう一度試します…');setTimeout(()=>makeRoom(code,true),4000)}else makeRoom(newCode())}
+    else if(bad(e))net('通信サーバーにつながりません。ネットに接続して開き直してください。')});
+}
+function joinRoom(code){
+  if(!needPeer())return;code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==4){net('部屋番号は4文字です。');return}
+  NET.role='guest';NET.me=1;NET.code=code;net('部屋を探しています…');
+  const peer=NET.peer||new Peer({debug:1});NET.peer=peer;
+  const go=()=>{const c=peer.connect(hostId(code),{reliable:true});NET.conn=c;
+    c.on('open',()=>{keepRoom();showRoom();peerState('　つながっています');c.send({t:'hello',name:$('myName').value.trim()})});
+    c.on('data',m=>{if(m&&m.t==='state'&&c===NET.conn)apply(m)});
+    c.on('close',()=>{if(c!==NET.conn)return;peerState('　接続が切れました。再接続しています…');setTimeout(()=>{if(c===NET.conn)go()},3000)})};
+  if(peer.open)go();else peer.on('open',go);
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){if(NET.joined){peerState('　部屋を作った人の再接続を待っています…');setTimeout(go,3000)}else net('部屋が見つかりません。部屋番号を確かめてください。')}
+    else if(bad(e))net('通信サーバーにつながりません。ネットに接続して開き直してください。')});
+}
+function apply(m){ // 参加した人：部屋を作った人から届いた状態を映す
+  const nd=m.D;if(!nd)return;NET.joined=true;
+  if(!nd.S){D=nd;showGame();$('game').hidden=true;$('msg').innerHTML='';stats();return}
+  const old=D.S,same=old&&old.turn===nd.S.turn&&old.phase===nd.S.phase&&D.gid===nd.gid;
+  const rolled=!old||old.dice.join()!==nd.S.dice.join();
+  D=nd;busy=!!m.busy;if(!same){sel=null;tent=[]}
+  ops=D.S.phase==='place'?legal(D.S,D.S.dice):[];
+  showGame();draw();$('msg').innerHTML=m.msg||'';stats();$('fb').hidden=true;
+  if(rolled&&D.S.dice.length){$('dice').classList.add('spin');setTimeout(()=>$('dice').classList.remove('spin'),400)}
+  if(m.fx&&m.fx.id>NET.seen){if(NET.seen&&m.fx.id===NET.seen+1)fx(m.fx.ev);NET.seen=m.fx.id}
+}
+$('mk').onclick=()=>makeRoom(newCode());
+$('join').onclick=()=>joinRoom($('code').value);
+$('code').onkeydown=e=>{if(e.key==='Enter')joinRoom($('code').value)};
+$('copyLink').onclick=async()=>{const u=location.origin+location.pathname+'?room='+NET.code;try{await navigator.clipboard.writeText(u);$('copyLink').textContent='コピーしました'}catch(e){$('peerState').textContent='　'+u}setTimeout(()=>$('copyLink').textContent='招待リンクをコピー',2000)};
+function boot(){
+  try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.cfg)D=d}catch(e){}
+  if(D.cfg.v!==4)Object.assign(D.cfg,{sure:'any',len:3,goal:8,zw:1,skip:1,dface:1,v:4});
+  for(const[k,i]of[['first','cFirst'],['zero','cZero'],['part','cPart'],['sure','cSure'],['one','cOne'],['same','cSame'],['skip','cSkip'],['len','cLen'],['dface','cFace']])$(i).value=D.cfg[k]??({skip:1,len:3,dface:1}[k]||0);
+  $('cGoal').value=(D.cfg.goal||10)+(D.cfg.zw?'z':'');
+  let last=null;try{last=JSON.parse(localStorage.getItem(RKEY))}catch(e){}
+  if(last&&last.name)$('myName').value=last.name;
+  const q=new URLSearchParams(location.search).get('room');
+  if(q){$('code').value=q.toUpperCase().slice(0,4);$('net').textContent='名前を入れて「参加する」を押してください。'}
+  if(last&&last.code&&(!q||q.toUpperCase()===last.code)){$('resume').hidden=false;$('resume').textContent=last.role==='host'?`前回の部屋（${last.code}）を再開`:`前回の部屋（${last.code}）に再接続`;
+    $('resume').onclick=()=>last.role==='host'?makeRoom(last.code,true):joinRoom(last.code)}
+}
+boot();
+window.lane3State=()=>D;
+window.claude?.use?.('downloads').then(d=>{downloads=d});
+
+}
+</script></body></html>
