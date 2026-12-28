@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3レーン数字駒 1台版</title>
+<title>ゼロの逆襲 1台版</title>
 <meta name="claude:search" content="2人用ボードゲームのテスト版。0〜9の数字の駒をサイコロで3つのレーンに出し、相手の陣地へ進める。CPU対戦と1台での2人対戦ができ、ルールの切り替え、対戦記録の集計、CSVの書き出しがある。藍色の布に白い刺し子の盤面と、白と朱の丸い駒。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <style>
@@ -68,7 +68,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 @media(min-width:760px){.game{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"b c" "m c" "a c";column-gap:22px}
 #trayB{grid-area:b}.cloth{grid-area:m}#trayA{grid-area:a}.ctl{grid-area:c;align-content:start}#log{max-height:330px}}
 </style>
-<header><h1>3レーン数字駒 1台版</h1><a class="alt" href="./">オンライン対戦へ</a><button id="newBtn">新しい対戦</button></header>
+<header><h1>ゼロの逆襲 1台版</h1><a class="alt" href="./">オンライン対戦へ</a><button id="newBtn">新しい対戦</button></header>
 <main class="game" id="game">
 <section class="tray" id="trayB" aria-label="朱の駒"><div class="who"><span id="nameB">朱</span><small id="cntB"></small></div><div class="slots" id="slotsB"></div></section>
 <section class="cloth" id="cloth" aria-label="盤面"></section>

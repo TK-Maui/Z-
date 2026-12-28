@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3レーン数字駒 オンライン</title>
+<title>ゼロの逆襲 オンライン</title>
 <meta name="claude:search" content="2人用ボードゲームのテスト版。0〜9の数字の駒をサイコロで3つのレーンに出し、相手の陣地へ進める。2人がそれぞれの端末から部屋番号で参加して対戦でき、ルールの切り替え、対戦記録の集計、CSVの書き出しがある。藍色の布に白い刺し子の盤面と、白と朱の丸い駒。">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
@@ -78,7 +78,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 #wait{margin:0;color:var(--gold);font-weight:700}#wait:empty{display:none}
 .or{color:var(--soft);text-align:center;margin:0}
 </style>
-<header><h1>3レーン数字駒 オンライン</h1><button id="newBtn" hidden>新しい対戦</button></header>
+<header><h1>ゼロの逆襲 オンライン</h1><button id="newBtn" hidden>新しい対戦</button></header>
 <div id="roomBar" hidden>部屋 <b id="roomCode"></b><span id="peerState"></span><button id="copyLink">招待リンクをコピー</button></div>
 <section class="lobby" id="lobby">
 <p>2人がそれぞれの端末で遊べます。1人が部屋を作り、もう1人が部屋番号で参加します。</p>
