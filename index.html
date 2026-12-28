@@ -132,16 +132,17 @@ label{display:grid;gap:5px;font-weight:700}select,textarea{width:100%;font-size:
 <div class="set">
 <label for="cFirst">先手<select id="cFirst"><option value="r">ランダム</option><option value="0">白</option><option value="1">朱</option></select></label>
 <label for="cPts">特殊ルール（ポイント）<select id="cPts"><option value="0">なし</option><option value="1">あり</option></select></label>
-<label for="cGoal">勝利条件<select id="cGoal"><option value="8z">先に8個到達、または0の到達</option><option value="10">10個すべて到達</option><option value="8">先に8個到達</option><option value="10z">10個すべて到達、または0の到達</option></select></label>
 <label for="cLen">1レーンのポイント数<select id="cLen"><option value="3">3ポイント</option><option value="4">4ポイント</option></select></label>
-<label for="cFace">ゾロ目のときの目の駒<select id="cFace"><option value="1">その目の駒を1体出せる</option><option value="0">出せない</option></select></label>
+</div>
+<div hidden><label for="cGoal">勝利条件<select id="cGoal"><option value="8z">先に8個到達、または0の到達</option><option value="10">10個すべて到達</option><option value="8">先に8個到達</option><option value="10z">10個すべて到達、または0の到達</option></select></label>
 <label for="cZero">ゾロ目のときの0<select id="cZero"><option value="extra">通常の配置に追加で出せる</option><option value="instead">通常の配置の代わりに出せる</option></select></label>
 <label for="cPart">相方が到達済みのとき<select id="cPart"><option value="faces">出目がその2つの数字なら、残りを出せる</option><option value="none">残りも出せない</option><option value="any">合計が合えば、残りを出せる</option></select></label>
-<label for="cOne">1個振りの出目を分ける<select id="cOne"><option value="1">分けてよい</option><option value="0">分けられない</option></select></label>
-<label for="cSkip">配置の見送り<select id="cSkip"><option value="1">一部だけ・出さないも選べる</option><option value="0">出せるなら必ず出す</option></select></label>
-<label for="cSame">手前に相手がいるとき<select id="cSame"><option value="0">大きい駒だけ置ける</option><option value="1">同じ数字も置ける（両方戻る）</option></select></label>
 <label for="cSure">最後の1個どうしの勝ち確定<select id="cSure"><option value="any">勝ちが確定したら即勝利（詰みも含む）</option><option value="zero">相手の9が手元のとき、0を出せば即勝利</option><option value="none">なし（到達するまで続ける）</option></select></label>
-</div><p class="hint">部屋を作った人だけが変更できます。相手が参加する前に変えるか、変えたあとに「新しい対戦」を押すと反映されます。</p>
+<label for="cOne">1個振りの出目を分ける<select id="cOne"><option value="1">分けてよい</option><option value="0">分けられない</option></select></label>
+<label for="cSame">手前に相手がいるとき<select id="cSame"><option value="0">大きい駒だけ置ける</option><option value="1">同じ数字も置ける（両方戻る）</option></select></label>
+<label for="cSkip">配置の見送り<select id="cSkip"><option value="1">一部だけ・出さないも選べる</option><option value="0">出せるなら必ず出す</option></select></label>
+<label for="cFace">ゾロ目のときの目の駒<select id="cFace"><option value="1">その目の駒を1体出せる</option><option value="0">出せない</option></select></label></div>
+<p class="hint">部屋を作った人だけが変更できます。相手が参加する前に変えるか、変えたあとに「新しい対戦」を押すと反映されます。そのほかのルールは標準ルールで固定です（下の「遊び方」を参照）。</p>
 </div></section>
 <section class="band" style="background:var(--deep)"><div>
 <h2>遊び方</h2>
@@ -372,7 +373,7 @@ function stats(){
   if(on){$('fbT').textContent=`今の対戦の面白さ（${g.勝者==='引き分け'?'引き分け':g.勝者+'の勝ち'}）`;$('memo').value=g.メモ;document.querySelectorAll('#rate button').forEach(b=>b.classList.toggle('on',+b.dataset.r===g.面白さ))}
 }
 function start(){
-  run++;busy=false;D.cfg.mode='online';for(const[k,i]of[['first','cFirst'],['zero','cZero'],['part','cPart'],['sure','cSure']])D.cfg[k]=$(i).value;D.cfg.one=+$('cOne').value;D.cfg.same=+$('cSame').value;D.cfg.skip=+$('cSkip').value;D.cfg.len=+$('cLen').value;D.cfg.dface=+$('cFace').value;D.cfg.pts=+$('cPts').value;D.cfg.goal=parseInt($('cGoal').value);D.cfg.zw=$('cGoal').value.endsWith('z')?1:0;
+  run++;busy=false;D.cfg.mode='online';for(const[k,i]of[['first','cFirst'],['zero','cZero'],['part','cPart'],['sure','cSure']])D.cfg[k]=$(i).value;D.cfg.one=+$('cOne').value;D.cfg.same=+$('cSame').value;D.cfg.skip=+$('cSkip').value;D.cfg.len=+$('cLen').value;D.cfg.dface=+$('cFace').value;D.cfg.pts=+$('cPts').value;D.cfg.goal=parseInt($('cGoal').value);D.cfg.zw=$('cGoal').value.endsWith('z')?1:0;Object.assign(D.cfg,{zero:'extra',part:'faces',one:1,sure:'any',same:0,skip:1,goal:8,zw:1,dface:1});
   const f=D.cfg.first==='r'?Math.floor(Math.random()*2):+D.cfg.first;
   D.turns=D.turns.filter(t=>D.games.some(g=>g.対戦===t.対戦)||t.対戦===D.gid);
   D.S=newState({...D.cfg},f);D.gid=D.gid+1;D.log=['勝利条件：'+goalText(D.S.cfg)];stats();begin();
@@ -468,6 +469,7 @@ function boot(){
   try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.cfg)D=d}catch(e){}
   if(D.cfg.v!==4)Object.assign(D.cfg,{sure:'any',len:3,goal:8,zw:1,skip:1,dface:1,v:4});
   for(const[k,i]of[['first','cFirst'],['zero','cZero'],['part','cPart'],['sure','cSure'],['one','cOne'],['same','cSame'],['skip','cSkip'],['len','cLen'],['dface','cFace'],['pts','cPts']])$(i).value=D.cfg[k]??({skip:1,len:3,dface:1}[k]||0);
+  Object.assign(D.cfg,{zero:'extra',part:'faces',one:1,sure:'any',same:0,skip:1,goal:8,zw:1,dface:1});
   $('cGoal').value=(D.cfg.goal||10)+(D.cfg.zw?'z':'');
   let last=null;try{last=JSON.parse(localStorage.getItem(RKEY))}catch(e){}
   if(last&&last.name)$('myName').value=last.name;
