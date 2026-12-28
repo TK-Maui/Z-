@@ -44,6 +44,10 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .pt{position:absolute;width:62px;height:62px;margin:-31px;border-radius:50%;background:var(--bg);border:2px dashed #f6f1e4aa;padding:0;min-height:0}
 .pt:disabled{opacity:1}
 .pt.go{border:3px solid var(--gold);background:#5b4c1e;z-index:4;animation:p 1s infinite alternate}
+.pt.tg{border:3px solid #7fd1ff;background:#1d4a66;z-index:4;animation:p 1s infinite alternate}
+.pw{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pw button{font-size:14px;line-height:1.3;padding:6px 8px}.pw b{display:block;font-size:13px;color:var(--gold)}.pw button.on{background:#1d4a66;border-color:#7fd1ff}
+#pwHint{margin:0;color:#7fd1ff;font-weight:700}
+#pick{display:grid;gap:8px}#pick button{display:flex;gap:10px;align-items:center;justify-content:center;min-height:62px}
 @keyframes p{to{box-shadow:0 0 0 7px #ffc94d44}}
 .pc{position:absolute;width:52px;height:52px;margin:-26px;border-radius:50%;display:grid;place-items:center;font:700 27px/1 "Kaisei Decol",serif;transition:left .4s,top .4s,opacity .4s;z-index:2;pointer-events:none}
 .pc svg{position:absolute;top:3px;width:18px;height:9px;fill:currentColor}
@@ -73,6 +77,9 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 <p id="msg" aria-live="polite"></p>
 <div class="row" id="rollRow"><button class="main" id="roll1">1個振る</button><button class="main" id="roll2">2個振る</button></div>
 <div class="dice" id="dice"></div>
+<div id="pick" hidden></div>
+<div class="pw" id="pw" hidden><button data-k="move">となりのレーンへ移動<b>10pt</b></button><button data-k="reroll">2回振って選ぶ<b>20pt</b></button><button data-k="one">相手の駒を1体戻す<b>30pt</b></button><button data-k="all">相手の駒を全部戻す<b>40pt</b></button></div>
+<p id="pwHint" hidden></p>
 <div class="row" id="placeRow"><button id="redo">選び直す</button><button class="main" id="ok">決定</button></div>
 <div class="row" id="passRow"><button class="main" id="pass">相手に交代</button></div>
 <ul id="log" aria-label="このゲームの記録"></ul>
@@ -103,6 +110,7 @@ label{display:grid;gap:5px;font-weight:700}select,textarea{width:100%;font-size:
 <div class="set">
 <label for="cMode">対戦相手<select id="cMode"><option value="cpu">CPU（あなたは白）</option><option value="two">1台で2人</option></select></label>
 <label for="cFirst">先手<select id="cFirst"><option value="r">ランダム</option><option value="0">白</option><option value="1">朱</option></select></label>
+<label for="cPts">特殊ルール（ポイント）<select id="cPts"><option value="0">なし</option><option value="1">あり</option></select></label>
 <label for="cGoal">勝利条件<select id="cGoal"><option value="8z">先に8個到達、または0の到達</option><option value="10">10個すべて到達</option><option value="8">先に8個到達</option><option value="10z">10個すべて到達、または0の到達</option></select></label>
 <label for="cLen">1レーンのポイント数<select id="cLen"><option value="3">3ポイント</option><option value="4">4ポイント</option></select></label>
 <label for="cFace">ゾロ目のときの目の駒<select id="cFace"><option value="1">その目の駒を1体出せる</option><option value="0">出せない</option></select></label>
@@ -116,7 +124,7 @@ label{display:grid;gap:5px;font-weight:700}select,textarea{width:100%;font-size:
 </div></section>
 <section class="band" style="background:var(--deep)"><div>
 <h2>遊び方</h2>
-<ol class="rules"><li>手番の最初に、盤上の自分の駒がすべて1つ進む。</li><li>サイコロを1個か2個、1回だけ振る。</li><li>合計と同じ数字の駒を1体、または合計を2つに分けた数字の駒を2体、自分の手前のポイントに置く。2体は別々のレーンに置く。</li><li>駒がぶつかると数字の大きい方が残り、小さい方は持ち主の手元に戻る。同じ数字なら両方戻る。</li><li>0は1〜8に負けるが、9にだけ勝つ。0は2個振ってゾロ目が出たときに出せる。</li><li>ゾロ目のときは、その目の駒も1体出せる（4と4なら4）。</li><li>先に8個を相手の陣地へ届けるか、0を1個でも届けた方の勝ち。勝利条件は設定で変えられる。</li><li>両者とも最後の1個になり、相手の駒が手元にあるとき、それに勝てる駒が盤にいればその場で勝ち。0は9に勝てる。</li><li>盤上の駒を進めるだけで勝てて、相手が何を出しても止められないときも、その場で勝ち。</li><li>手元に駒がないなど、振っても何も出せないときは、駒を進めるだけで交代する。</li></ol>
+<ol class="rules"><li>手番の最初に、盤上の自分の駒がすべて1つ進む。</li><li>サイコロを1個か2個、1回だけ振る。</li><li>合計と同じ数字の駒を1体、または合計を2つに分けた数字の駒を2体、自分の手前のポイントに置く。2体は別々のレーンに置く。</li><li>駒がぶつかると数字の大きい方が残り、小さい方は持ち主の手元に戻る。同じ数字なら両方戻る。</li><li>0は1〜8に負けるが、9にだけ勝つ。0は2個振ってゾロ目が出たときに出せる。</li><li>ゾロ目のときは、その目の駒も1体出せる（4と4なら4）。</li><li>先に8個を相手の陣地へ届けるか、0を1個でも届けた方の勝ち。勝利条件は設定で変えられる。</li><li>両者とも最後の1個になり、相手の駒が手元にあるとき、それに勝てる駒が盤にいればその場で勝ち。0は9に勝てる。</li><li>特殊ルール（ポイント）：駒どうしの戦いで勝つと、数字の差がポイントになる（8で1を倒せば7pt、0で9を倒せば9pt）。自分の手番に1回だけ、ポイントを使って効果を出せる。10pt：自分の駒を1体、となりの空いているレーンへ真横に移す／20pt：サイコロを2回振って、よい方の出目を使う／30pt：盤上の相手の駒を1体、相手の手元に戻す／40pt：盤上の相手の駒を全部、相手の手元に戻す。</li><li>盤上の駒を進めるだけで勝てて、相手が何を出しても止められないときも、その場で勝ち。</li><li>手元に駒がないなど、振っても何も出せないときは、駒を進めるだけで交代する。</li></ol>
 <p class="hint">2体のうち1体だけ出すことも、何も出さないことも選べます。ただし、盤上に自分の駒が1体もいないときは、1体以上出します。</p>
 </div></section>
 
@@ -124,13 +132,14 @@ label{display:grid;gap:5px;font-weight:700}select,textarea{width:100%;font-size:
 // ===== ルール本体（画面に依存しない） p:0=白(下) 1=朱(上)、pos:0=白の手前 … 3=朱の手前 =====
 const LN=['左','中','右'], other=p=>1-p, sizeOf=S=>S.cfg.len||4,goalOf=S=>S.cfg.goal||10,nearOf=(p,S)=>p?sizeOf(S)-1:0;
 function beats(a,b){if(a===b)return 0;if(a===0)return b===9?1:-1;if(b===0)return a===9?-1:1;return a>b?1:-1}
-function newState(cfg,first){return{cfg,first,turn:1,p:first,hand:[[0,1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7,8,9]],home:[[],[]],board:[],phase:'start',dice:[],result:null}}
+function newState(cfg,first){return{cfg,first,turn:1,p:first,pts:[0,0],used:0,reroll:0,alt:null,hand:[[0,1,2,3,4,5,6,7,8,9],[0,1,2,3,4,5,6,7,8,9]],home:[[],[]],board:[],phase:'start',dice:[],result:null}}
 const at=(S,l,pos)=>S.board.find(c=>c.l===l&&c.pos===pos);
 function toHand(S,p,n){S.hand[p].push(n);S.hand[p].sort((a,b)=>a-b)}
 function enter(S,p,n,l,pos,ev){ // 駒をマスに入れ、相手がいれば戦闘
   const e=at(S,l,pos);
   if(!e){S.board.push({p,n,l,pos});return}
-  const r=beats(n,e.n);ev.push({t:'fight',p,n,m:e.n,r,l,pos});
+  const r=beats(n,e.n),g=r?Math.abs(n-e.n):0,w=r>0?p:e.p;ev.push({t:'fight',p,n,m:e.n,r,l,pos,g:S.cfg.pts&&r?g:0,w});
+  if(S.cfg.pts&&r){S.pts=S.pts||[0,0];S.pts[w]+=g}
   const last=S.home[0].length===9&&S.home[1].length===9;
   if(r>=0){S.board.splice(S.board.indexOf(e),1);toHand(S,e.p,e.n)}
   if(r>0)S.board.push({p,n,l,pos});else toHand(S,p,n);
@@ -151,9 +160,9 @@ function certain(S,p,stage,st){
 }
 const canAny=S=>ALL.some(d=>legal(S,d).length); // どの目が出ても何も出せないなら振る必要がない
 function settle(S,stage){if(S.raw)return;settleLast(S);
-  if(S.result===null&&S.cfg.sure==='any')for(const p of[0,1])if(canStillWin(S,p)&&certain(S,p,stage,{n:0,m:new Map()})){S.result=p;S.sure='相手が何を出しても止められない';return}
+  if(S.result===null&&S.cfg.sure==='any')for(const p of[0,1])if(canStillWin(S,p)&&(!S.cfg.pts||(S.pts||[0,0])[other(p)]<10)&&certain(S,p,stage,{n:0,m:new Map()})){S.result=p;S.sure='相手が何を出しても止められない';return}
 }
-function settleLast(S){ // 勝ち確定：両者とも最後の1個で、盤上の駒が相手の手元の駒に勝てるとき
+function settleLast(S){if(S.cfg.pts&&S.pts&&Math.max(S.pts[0],S.pts[1])>=10)return; // 勝ち確定：両者とも最後の1個で、盤上の駒が相手の手元の駒に勝てるとき
   const m=S.cfg.sure;if(S.result!==null||!m||m==='none'||goalOf(S)!==10||S.home[0].length!==9||S.home[1].length!==9)return;
   for(const p of[0,1]){const c=S.board.find(c=>c.p===p),y=S.hand[other(p)];if(c&&y.length===1&&beats(c.n,y[0])>0&&(m==='any'||c.n===0)){S.result=p;S.sure=`${c.n}が盤上、相手の最後は手元の${y[0]}`}}
 }
@@ -185,7 +194,25 @@ function legal(S,dice){ // 出せる配置の一覧。各要素は [{n,l},…]
 const canSkip=S=>!!S.cfg.skip&&S.board.some(c=>c.p===S.p);
 const isFull=(L,op)=>L.some(o=>o.length===op.length&&op.every(x=>o.some(y=>y.n===x.n&&y.l===x.l)));
 function place(S,op){const ev=[];for(const x of op)S.hand[S.p].splice(S.hand[S.p].indexOf(x.n),1);for(const x of op)enter(S,S.p,x.n,x.l,nearOf(S.p,S),ev);settle(S,'next');return ev}
-function next(S){S.p=other(S.p);S.turn++;S.dice=[];S.phase='start'}
+function next(S){S.p=other(S.p);S.turn++;S.dice=[];S.phase='start';S.used=0;S.reroll=0;S.alt=null}
+// ===== 特殊ルール（ポイント）：倒した数字の差がポイント。1手番に1回、ポイントで効果を使える =====
+const COST={move:10,reroll:20,one:30,all:40},PWN={move:'となりのレーンへ移動',reroll:'振り直し',one:'相手の駒を1体戻す',all:'相手の駒を全部戻す'};
+const foes=S=>S.board.filter(c=>c.p!==S.p);
+function moveTargets(S){const out=[];for(const c of S.board)if(c.p===S.p)for(const to of[c.l-1,c.l+1])if(to>=0&&to<3&&!at(S,to,c.pos))out.push({l:c.l,pos:c.pos,to});return out}
+function canPw(S,k){if(!S.cfg.pts||S.used||S.result!==null||(S.pts||[0,0])[S.p]<COST[k])return false;
+  if(k==='reroll')return S.phase==='roll';if(S.phase!=='roll'&&S.phase!=='place')return false;
+  if(k==='move')return moveTargets(S).length>0;return foes(S).length>0}
+function usePw(S,k,a){if(!canPw(S,k))return null;const ev=[];
+  if(k==='move'){const t=moveTargets(S).find(x=>x.l===a.l&&x.pos===a.pos&&x.to===a.to);if(!t)return null;at(S,t.l,t.pos).l=t.to;ev.push({t:'pw',k,n:at(S,t.to,t.pos).n,l:t.l,to:t.to})}
+  else if(k==='one'){const c=foes(S).find(c=>c.l===a.l&&c.pos===a.pos);if(!c)return null;S.board.splice(S.board.indexOf(c),1);toHand(S,c.p,c.n);ev.push({t:'pw',k,n:c.n,l:c.l})}
+  else if(k==='all'){const f=foes(S);for(const c of f){S.board.splice(S.board.indexOf(c),1);toHand(S,c.p,c.n)}ev.push({t:'pw',k,ns:f.map(c=>c.n)})}
+  else if(k==='reroll'){S.reroll=1;ev.push({t:'pw',k})}
+  S.pts[S.p]-=COST[k];S.used=1;return ev}
+function cpuPower(S){ // CPUの効果の使い方（振る前に判断）
+  const pts=(S.pts||[0,0])[S.p],f=foes(S),home=nearOf(S.p,S);
+  if(canPw(S,'all')&&f.length>=3)return['all'];
+  if(canPw(S,'one')){const t=f.filter(c=>(S.cfg.zw&&c.n===0)||c.pos===home).sort((a,b)=>(a.n===0?-1:b.n===0?1:b.n-a.n))[0];if(t)return['one',{l:t.l,pos:t.pos}]}
+  if(canPw(S,'reroll')&&pts>=60)return['reroll'];return null}
 function score(S,op){let v=0;for(const x of op){v+=1+(x.n<2||x.n>7?.7:0)+(S.cfg.zw&&x.n===0?3:0);
   for(const c of S.board)if(c.p!==S.p&&c.l===x.l){const b=beats(x.n,c.n);v+=1.5*b+(c.pos===nearOf(S.p,S)?2:0);if(S.cfg.zw&&c.n===0&&b>0)v+=5}}return v}
 function best(S,dice){let b=null,m=-1e9;for(const o of legal(S,dice)){const v=score(S,o);if(v>m){m=v;b=o}}return{op:b,v:b?m:0}}
@@ -195,8 +222,8 @@ const d6=()=>1+Math.floor(Math.random()*6);
 <script>
 {
 const $=i=>document.getElementById(i),KEY='lane3.v1',sleep=t=>new Promise(r=>setTimeout(r,t));
-let D={cfg:{mode:'cpu',first:'r',zero:'extra',part:'faces',one:1,sure:'any',v:4,same:0,skip:1,len:3,goal:8,zw:1,dface:1},S:null,turns:[],games:[],log:[],gid:0,t0:0};
-let run=0,sel=null,tent=[],ops=[],busy=false,downloads=null;
+let D={cfg:{mode:'cpu',first:'r',zero:'extra',part:'faces',one:1,sure:'any',v:4,same:0,skip:1,len:3,goal:8,zw:1,dface:1,pts:0},S:null,turns:[],games:[],log:[],gid:0,t0:0};
+let run=0,pw=null,sel=null,tent=[],ops=[],busy=false,downloads=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 const nm=p=>D.S.cfg.mode==='cpu'?(p?'CPU':'あなた'):(p?'朱':'白');
 const cpuTurn=()=>D.S.cfg.mode==='cpu'&&D.S.p===1;
@@ -218,7 +245,7 @@ function draw(){
   const S=D.S,mine=S.phase==='place'&&!cpuTurn()&&!busy,live=ops.filter(match);
   $('game').classList.toggle('cpu',S.cfg.mode==='cpu');
   for(const p of[0,1]){
-    $(p?'nameB':'nameA').textContent=nm(p);$(p?'cntB':'cntA').textContent=`到達 ${S.home[p].length}/${goalOf(S)}`;
+    $(p?'nameB':'nameA').textContent=nm(p);$(p?'cntB':'cntA').textContent=`到達 ${S.home[p].length}/${goalOf(S)}${S.cfg.pts?`　${(S.pts||[0,0])[p]}pt`:''}`;
     $(p?'trayB':'trayA').classList.toggle('on',S.p===p&&S.phase!=='end');
     for(let n=0;n<10;n++){
       const t=S.p===p&&tent.find(x=>x.n===n),c=S.board.find(c=>c.p===p&&c.n===n),home=S.home[p].includes(n),e=$('s'+p+n),pc=$('pc'+p+n);
@@ -230,7 +257,16 @@ function draw(){
       else pc.style.top=(home?(p?110:-10):(p?-10:110))+'%';
     }}
   for(let l=0;l<3;l++)for(let q=0;q<sizeOf(S);q++){const go=mine&&sel!==null&&q===nearOf(S.p,S)&&live.some(o=>o.some(x=>x.n===sel&&x.l===l)),b=$('pt'+l+q);b.classList.toggle('go',go);b.disabled=!go}
-  $('dice').innerHTML=S.dice.map(v=>`<div class="die ${v===1?'one':''}" role="img" aria-label="${v}の目">${[...Array(9).keys()].map(i=>({1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]})[v].includes(i)?'<i></i>':'<span></span>').join('')}</div>`).join('');
+  const DIE=v=>`<div class="die ${v===1?'one':''}" role="img" aria-label="${v}の目">${[...Array(9).keys()].map(i=>({1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]})[v].includes(i)?'<i></i>':'<span></span>').join('')}</div>`;
+  $('dice').innerHTML=S.dice.map(DIE).join('');
+  const actor=!cpuTurn()&&!busy;
+  $('pick').hidden=S.phase!=='pick';if(S.phase==='pick'&&S.alt)$('pick').innerHTML=S.alt.map((d,i)=>`<button class="main" data-i="${i}" ${actor?'':'disabled'}>${i+1}回目 ${d.map(DIE).join('')}</button>`).join('');
+  $('pw').hidden=!S.cfg.pts||S.phase==='end';
+  for(const b of $('pw').children){const k=b.dataset.k;b.disabled=!(actor&&!tent.length&&sel===null&&canPw(S,k));b.classList.toggle('on',!!pw&&pw.k===k)}
+  if(pw&&!(actor&&canPw(S,pw.k)))pw=null;
+  $('pwHint').hidden=!pw;if(pw)$('pwHint').textContent=pw.k==='one'?'戻す相手の駒を選んでください（もう一度ボタンを押すとやめます）':pw.from?'移す先のレーンを選んでください':'移す自分の駒を選んでください（もう一度ボタンを押すとやめます）';
+  let tg=[];if(pw){if(pw.k==='one')tg=foes(S).map(c=>[c.l,c.pos]);else tg=pw.from?moveTargets(S).filter(x=>x.l===pw.from.l&&x.pos===pw.from.pos).map(x=>[x.to,x.pos]):moveTargets(S).map(x=>[x.l,x.pos])}
+  for(let l=0;l<3;l++)for(let q=0;q<sizeOf(S);q++){const b=$('pt'+l+q),t=tg.some(x=>x[0]===l&&x[1]===q);b.classList.toggle('tg',t);if(t){b.disabled=false;b.classList.remove('go')}}
   $('rollRow').hidden=!(S.phase==='roll'&&!cpuTurn()&&!busy);
   $('placeRow').hidden=!(mine&&ops.length);$('passRow').hidden=!(mine&&!ops.length);
   $('redo').disabled=!tent.length&&sel===null;
@@ -241,18 +277,18 @@ function draw(){
 }
 const say=h=>{$('msg').innerHTML=h};
 const goalText=c=>(c.goal===8?'先に8個到達':'10個すべて到達')+(c.zw?'、または0の到達':'');
-const evText=e=>e.t==='home'?`${nm(e.p)}の${e.n}が到達`:e.r>0?`${nm(e.p)}の${e.n}が${e.m}に勝ち`:e.r<0?`${nm(e.p)}の${e.n}が${e.m}に負け`:`${e.n}どうしで両方戻る`;
+const evText=e=>(e.t==='home'?`${nm(e.p)}の${e.n}が到達`:e.r>0?`${nm(e.p)}の${e.n}が${e.m}に勝ち`:e.r<0?`${nm(e.p)}の${e.n}が${e.m}に負け`:`${e.n}どうしで両方戻る`)+(e.g?`（${nm(e.w)}+${e.g}pt）`:'');
 function banner(t){const b=document.createElement('div');b.className='big num';b.textContent=t;$('cloth').append(b);setTimeout(()=>b.remove(),1900)}
 function fx(ev){for(const e of ev){if(e.t==='home'&&e.n===0&&D.S.cfg.zw)banner('0が到達！');if(e.t!=='fight')continue;const h=document.createElement('div');h.className='hit';h.style.left=X(e.l)+'%';h.style.top=Y(e.pos)+'%';$('cloth').append(h);setTimeout(()=>h.remove(),750);
   if((e.n===0&&e.m===9)||(e.n===9&&e.m===0))banner('0が9を倒した！')}}
 const is09=e=>e.t==='fight'&&((e.n===0&&e.m===9)||(e.n===9&&e.m===0));
 
 function begin(){ // 手番の開始：前進
-  const S=D.S;sel=null;tent=[];ops=[];D.t0=Date.now();
+  const S=D.S;sel=null;tent=[];ops=[];pw=null;D.pw='';D.t0=Date.now();
   const ev=advance(S);D.adv=ev;fx(ev);
   if(S.phase==='end')return finish(ev);
   say(`<b>${nm(S.p)}の番</b>${ev.length?'　'+ev.map(evText).join('、'):''}<br>${cpuTurn()?'サイコロを選んでいます':'サイコロを何個振りますか？'}`);
-  if(!canAny(S))return idle();
+  if(!canAny(S)&&!['move','one','all'].some(k=>canPw(S,k)))return idle();
   draw();save();if(cpuTurn())cpu();
 }
 function idle(){ // 振っても何も出せないので、進むだけで交代
@@ -260,9 +296,22 @@ function idle(){ // 振っても何も出せないので、進むだけで交代
   say(`<b>${nm(S.p)}の番</b>${(D.adv||[]).length?'　'+D.adv.map(evText).join('、'):''}<br>${S.hand[S.p].length?'どの目が出ても出せないので':'手元に駒がないので'}、振らずに交代します`);
   draw();save();setTimeout(()=>{if(r===run){busy=false;commit([],true)}},1500);
 }
+const ui=m=>doAct(m);
+function doAct(m){const S=D.S;
+  if(m.t==='pw'&&COST[m.k]){const ev=usePw(S,m.k,m.a||{});if(!ev)return;pw=null;tent=[];sel=null;
+    const x=ev[0],t=m.k==='move'?`自分の${x.n}を${LN[x.l]}から${LN[x.to]}へ移動`:m.k==='one'?`相手の${x.n}を手元に戻した`:m.k==='all'?`相手の駒（${x.ns.join('・')}）を全部戻した`:'2回振ってよい方を選ぶ';
+    D.pw=(D.pw?D.pw+' ':'')+PWN[m.k];D.log.push(`${S.turn}. ${nm(S.p)}：${COST[m.k]}ptで${t}`);
+    if(S.phase==='place')ops=legal(S,S.dice);
+    say(`<b>${nm(S.p)}の番</b>　${COST[m.k]}ptで${t}<br>${S.phase==='place'?(ops.length?'出せる組み合わせ：'+combos():'出せる駒がありません'):'サイコロを1個か2個振ります'}`);
+    save();draw();return}
+  if(m.t==='pick'&&S.phase==='pick'&&S.alt&&S.alt[m.i]){S.dice=S.alt[m.i];S.alt=null;S.reroll=0;S.phase='place';ops=legal(S,S.dice);const s=S.dice.reduce((a,b)=>a+b,0);
+    say(`<b>合計 ${s}</b>${S.dice.length===2&&S.dice[0]===S.dice[1]?'　ゾロ目！':''}<br>${ops.length?'出せる組み合わせ：'+combos():'出せる駒がありません'}`);save();draw()}
+}
 const combos=()=>[...new Set(ops.map(o=>o.map(x=>x.n).join('＋')))].join(' ／ ');
 async function roll(k){
-  const S=D.S,r=run;if(S.phase!=='roll'||busy)return;busy=true;S.dice=Array.from({length:k},d6);ops=legal(S,S.dice);S.phase='place';save();
+  const S=D.S,r=run;if(S.phase!=='roll'||busy)return;
+  if(S.reroll){S.alt=[Array.from({length:k},d6),Array.from({length:k},d6)];S.dice=[];S.phase='pick';say(`<b>${nm(S.p)}の番</b>　2回振りました<br>使う出目を選んでください`);save();draw();return}
+  busy=true;S.dice=Array.from({length:k},d6);ops=legal(S,S.dice);S.phase='place';save();
   draw();$('dice').classList.add('spin');await sleep(400);$('dice').classList.remove('spin');if(r!==run)return;busy=false;
   const s=S.dice.reduce((a,b)=>a+b,0);
   say(`<b>合計 ${s}</b>${k===2&&S.dice[0]===S.dice[1]?'　ゾロ目！':''}<br>${ops.length?'出せる組み合わせ：'+combos():'出せる駒がありません'}`);draw();
@@ -270,7 +319,7 @@ async function roll(k){
 function commit(op,idled){ // 配置を確定して記録し、交代
   const S=D.S,p=S.p,before=S.hand[p].join(' '),ev=op.length?place(S,op):[];fx(ev);
   const all=[...(D.adv||[]),...ev],c=S.cfg;
-  D.turns.push({対戦:D.gid,手番:S.turn,プレイヤー:p?'朱':'白',操作:c.mode==='cpu'&&p?'CPU':'人',振った数:S.dice.length,出目:S.dice.join(' '),合計:S.dice.reduce((a,b)=>a+b,0),振る前の手元:before,選べた配置数:ops.length,出した駒:op.map(x=>x.n+LN[x.l]).join(' '),出せず:ops.length||idled?0:1,振らず:idled?1:0,見送り:!ops.length||isFull(ops,op)?'':op.length?'一部':'全部',出来事:all.map(evText).join(' '),'0が9を倒した':all.filter(is09).length,白の到達:S.home[0].length,朱の到達:S.home[1].length,秒:Math.round((Date.now()-D.t0)/1000)});
+  D.turns.push({対戦:D.gid,手番:S.turn,プレイヤー:p?'朱':'白',操作:c.mode==='cpu'&&p?'CPU':'人',振った数:S.dice.length,出目:S.dice.join(' '),合計:S.dice.reduce((a,b)=>a+b,0),振る前の手元:before,選べた配置数:ops.length,出した駒:op.map(x=>x.n+LN[x.l]).join(' '),出せず:ops.length||idled?0:1,振らず:idled?1:0,効果:D.pw||'',白のポイント:(S.pts||[0,0])[0],朱のポイント:(S.pts||[0,0])[1],見送り:!ops.length||isFull(ops,op)?'':op.length?'一部':'全部',出来事:all.map(evText).join(' '),'0が9を倒した':all.filter(is09).length,白の到達:S.home[0].length,朱の到達:S.home[1].length,秒:Math.round((Date.now()-D.t0)/1000)});
   D.log.push(`${S.turn}. ${nm(p)}：${idled?'振らずに進むだけ':S.dice.join('と')+' →'} ${op.length?op.map(x=>`${x.n}を${LN[x.l]}`).join('、'):idled?'':ops.length?'見送り':'出せず'}${all.length?'（'+all.map(evText).join('、')+'）':''}`);
   sel=null;tent=[];ops=[];
   if(S.result!==null){S.phase='end';return finish(ev,true)}
@@ -278,13 +327,14 @@ function commit(op,idled){ // 配置を確定して記録し、交代
 }
 async function cpu(){
   const r=run;await sleep(800);if(r!==run)return;
-  if(D.S.phase==='roll')await roll(cpuCount(D.S));
+  if(D.S.phase==='roll'){if(D.S.cfg.pts){const c=cpuPower(D.S);if(c){doAct({t:'pw',k:c[0],a:c[1]});await sleep(900);if(r!==run)return}}await roll(cpuCount(D.S))}
+  if(D.S.phase==='pick'){const S=D.S,i=best(S,S.alt[0]).v>=best(S,S.alt[1]).v?0:1;await sleep(700);if(r!==run)return;doAct({t:'pick',i})}
   if(r!==run)return;await sleep(900);if(r!==run)return;
   commit(best(D.S,D.S.dice).op||[]);
 }
 function finish(ev,logged){
   const S=D.S,ts=D.turns.filter(t=>t.対戦===D.gid),c=S.cfg,w=S.result==='draw'?'引き分け':S.result?'朱':'白';
-  D.games.push({対戦:D.gid,日時:new Date().toLocaleString('ja-JP'),相手:c.mode==='cpu'?'CPU':'2人',先手:S.first?'朱':'白',勝者:w,手番数:S.turn,白の到達:S.home[0].length,朱の到達:S.home[1].length,出せなかった手番:ts.filter(t=>t.出せず).length,見送った手番:ts.filter(t=>t.見送り).length,振らなかった手番:ts.filter(t=>t.振らず).length,ポイント数:sizeOf(S),勝利条件:goalText(c),'0が9を倒した':ts.reduce((a,t)=>a+t['0が9を倒した'],0)+(logged?0:(ev||[]).filter(is09).length),分:+(ts.reduce((a,t)=>a+t.秒,0)/60).toFixed(1),ゾロ目の0:c.zero==='extra'?'追加':'代わり',相方の到達後:({faces:'出目そのまま',none:'出せない',any:'合計が合えば可'})[c.part],'1個振りの分割':c.one?'可':'不可',ゾロ目の目の駒:c.dface?'可':'不可',同じ数字の配置:c.same?'可':'不可',配置の見送り:c.skip?'可':'不可',勝ち確定ルール:({zero:'0と9だけ',any:'勝てる駒なら'})[c.sure]||'なし',決着:S.result==='draw'?'引き分け':S.sure?(S.sure[0]==='相'?'詰み':'勝ち確定'):S.why||goalOf(S)+'個到達',面白さ:'',メモ:''});
+  D.games.push({対戦:D.gid,日時:new Date().toLocaleString('ja-JP'),相手:c.mode==='cpu'?'CPU':'2人',先手:S.first?'朱':'白',勝者:w,手番数:S.turn,白の到達:S.home[0].length,朱の到達:S.home[1].length,出せなかった手番:ts.filter(t=>t.出せず).length,見送った手番:ts.filter(t=>t.見送り).length,振らなかった手番:ts.filter(t=>t.振らず).length,ポイント数:sizeOf(S),勝利条件:goalText(c),'0が9を倒した':ts.reduce((a,t)=>a+t['0が9を倒した'],0)+(logged?0:(ev||[]).filter(is09).length),分:+(ts.reduce((a,t)=>a+t.秒,0)/60).toFixed(1),ゾロ目の0:c.zero==='extra'?'追加':'代わり',相方の到達後:({faces:'出目そのまま',none:'出せない',any:'合計が合えば可'})[c.part],'1個振りの分割':c.one?'可':'不可',ゾロ目の目の駒:c.dface?'可':'不可',特殊ルール:c.pts?'ポイント':'なし',効果の使用回数:ts.filter(t=>t.効果).length,白の残りポイント:c.pts?S.pts[0]:'',朱の残りポイント:c.pts?S.pts[1]:'',同じ数字の配置:c.same?'可':'不可',配置の見送り:c.skip?'可':'不可',勝ち確定ルール:({zero:'0と9だけ',any:'勝てる駒なら'})[c.sure]||'なし',決着:S.result==='draw'?'引き分け':S.sure?(S.sure[0]==='相'?'詰み':'勝ち確定'):S.why||goalOf(S)+'個到達',面白さ:'',メモ:''});
   D.log.push(...(ev||[]).filter(e=>e.t==='home').map(evText));
   say(`<b>${S.result==='draw'?'引き分け！':nm(S.result)+'の勝ち！'}</b>　${S.turn}手番${S.sure?`<br>勝ち確定：${S.sure}`:S.why?`<br>${S.why}で勝ち`:''}<br>下の「テスト記録」に感想を残せます。`);
   busy=false;draw();stats();save();
@@ -296,7 +346,7 @@ function stats(){
   if(on){$('fbT').textContent=`今の対戦の面白さ（${g.勝者==='引き分け'?'引き分け':g.勝者+'の勝ち'}）`;$('memo').value=g.メモ;document.querySelectorAll('#rate button').forEach(b=>b.classList.toggle('on',+b.dataset.r===g.面白さ))}
 }
 function start(){
-  run++;busy=false;for(const[k,i]of[['mode','cMode'],['first','cFirst'],['zero','cZero'],['part','cPart'],['sure','cSure']])D.cfg[k]=$(i).value;D.cfg.one=+$('cOne').value;D.cfg.same=+$('cSame').value;D.cfg.skip=+$('cSkip').value;D.cfg.len=+$('cLen').value;D.cfg.dface=+$('cFace').value;D.cfg.goal=parseInt($('cGoal').value);D.cfg.zw=$('cGoal').value.endsWith('z')?1:0;
+  run++;busy=false;for(const[k,i]of[['mode','cMode'],['first','cFirst'],['zero','cZero'],['part','cPart'],['sure','cSure']])D.cfg[k]=$(i).value;D.cfg.one=+$('cOne').value;D.cfg.same=+$('cSame').value;D.cfg.skip=+$('cSkip').value;D.cfg.len=+$('cLen').value;D.cfg.dface=+$('cFace').value;D.cfg.pts=+$('cPts').value;D.cfg.goal=parseInt($('cGoal').value);D.cfg.zw=$('cGoal').value.endsWith('z')?1:0;
   const f=D.cfg.first==='r'?Math.floor(Math.random()*2):+D.cfg.first;
   D.turns=D.turns.filter(t=>D.games.some(g=>g.対戦===t.対戦)||t.対戦===D.gid);
   D.S=newState({...D.cfg},f);D.gid=D.gid+1;D.log=['勝利条件：'+goalText(D.S.cfg)];stats();begin();
@@ -316,7 +366,11 @@ $('redo').onclick=()=>{tent=[];sel=null;draw()};
 $('pass').onclick=()=>{if(D.S.phase==='place'&&!busy&&!ops.length)commit([])};
 $('ok').onclick=()=>{const S=D.S;if(S.phase!=='place'||busy||cpuTurn()||!ops.length||!ops.some(match))return;if(isFull(ops,tent)||(tent.length?S.cfg.skip:canSkip(S)))commit(tent.slice())};
 for(const p of[0,1])for(let n=0;n<10;n++)$('s'+p+n).onclick=()=>{sel=sel===n?null:n;draw()};
-$('cloth').onclick=e=>{const b=e.target.closest('.pt');if(!b||b.disabled||sel===null)return;tent.push({n:sel,l:+b.id[2]});sel=null;draw()};
+$('cloth').onclick=e=>{const b=e.target.closest('.pt');if(!b||b.disabled)return;const l=+b.id[2],q=+b.id[3];
+  if(pw){if(pw.k==='one')return ui({t:'pw',k:'one',a:{l,pos:q}});if(!pw.from){pw.from={l,pos:q};return draw()}return ui({t:'pw',k:'move',a:{l:pw.from.l,pos:pw.from.pos,to:l}})}
+  if(sel===null)return;tent.push({n:sel,l});sel=null;draw()};
+$('pw').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.k;if(k==='move'||k==='one'){pw=pw&&pw.k===k?null:{k};return draw()}ui({t:'pw',k})};
+$('pick').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;ui({t:'pick',i:+b.dataset.i})};
 $('rate').onclick=e=>{const r=+e.target.dataset.r;if(r){D.games.at(-1).面白さ=r;stats();save()}};
 $('memo').oninput=e=>{D.games.at(-1).メモ=e.target.value;save()};
 $('csvT').onclick=()=>out(D.turns,'lane3_turns.csv');$('csvG').onclick=()=>out(D.games,'lane3_games.csv');
@@ -324,13 +378,14 @@ $('wipe').onclick=()=>{if(Date.now()-armW>4000){armW=Date.now();$('wipe').textCo
 function boot(h){
   let d=h&&h.S?h:null;if(!d)try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(d&&d.S){D=d;if(D.cfg.v!==3&&D.cfg.v!==4)Object.assign(D.cfg,{sure:'any',len:3,goal:8,zw:1,skip:1});if(D.cfg.v!==4)Object.assign(D.cfg,{dface:1,v:4})}
-  for(const[k,i]of[['mode','cMode'],['first','cFirst'],['zero','cZero'],['part','cPart'],['sure','cSure'],['one','cOne'],['same','cSame'],['skip','cSkip'],['len','cLen'],['dface','cFace']])$(i).value=D.cfg[k]??({skip:1,len:3,dface:1}[k]||0);
+  for(const[k,i]of[['mode','cMode'],['first','cFirst'],['zero','cZero'],['part','cPart'],['sure','cSure'],['one','cOne'],['same','cSame'],['skip','cSkip'],['len','cLen'],['dface','cFace'],['pts','cPts']])$(i).value=D.cfg[k]??({skip:1,len:3,dface:1}[k]||0);
   $('cGoal').value=(D.cfg.goal||10)+(D.cfg.zw?'z':'');
   if(!D.S)return start();
   stats();const S=D.S;
   if(S.phase==='start')return begin();
   if(S.phase==='place'){ops=legal(S,S.dice);say(`<b>${nm(S.p)}の番</b><br>${ops.length?'出せる組み合わせ：'+combos():'出せる駒がありません'}`)}
-  else if(S.phase==='roll'&&!canAny(S))return idle();
+  else if(S.phase==='pick')say(`<b>${nm(S.p)}の番</b><br>使う出目を選んでください`);
+  else if(S.phase==='roll'&&!canAny(S)&&!['move','one','all'].some(k=>canPw(S,k)))return idle();
   else if(S.phase==='roll')say(`<b>${nm(S.p)}の番</b><br>サイコロを何個振りますか？`);
   else say('<b>対戦が終わりました</b><br>「新しい対戦」で次を始められます。');
   draw();if(S.phase!=='end'&&cpuTurn())cpu();
